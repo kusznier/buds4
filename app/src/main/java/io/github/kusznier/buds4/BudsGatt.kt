@@ -39,6 +39,7 @@ class BudsGatt(
     @Volatile private var servicesSignal: CompletableDeferred<Int>? = null
     @Volatile private var pendingOp: CompletableDeferred<Int>? = null
     private val opMutex = Mutex()
+    private val assembler = FrameAssembler(log)
 
     /** Every AA-frame received on the 079A notify characteristic. */
     val frames = MutableSharedFlow<Frame>(extraBufferCapacity = 64)
@@ -77,6 +78,11 @@ class BudsGatt(
             pendingOp?.complete(status)
         }
 
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            log("MTU $mtu (status $status)")
+            pendingOp?.complete(status)
+        }
+
         override fun onCharacteristicChanged(
             g: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
@@ -85,7 +91,10 @@ class BudsGatt(
             val shortId = characteristic.uuid.toString().substring(0, 8).uppercase()
             log("RX $shortId: ${value.toHex()}")
             if (characteristic.uuid == Protocol.NOTIFY_CHAR) {
-                Frame.parseAll(value).forEach { frames.tryEmit(it) }
+                assembler.feed(value).forEach { frame ->
+                    if (frame.raw.size != value.size) log("Złożona ramka: ${frame.raw.toHex()}")
+                    frames.tryEmit(frame)
+                }
             }
         }
     }
@@ -93,6 +102,7 @@ class BudsGatt(
     /** Connects over LE, discovers services and subscribes to the 079A notify characteristic. */
     suspend fun connect(device: BluetoothDevice): Boolean {
         close()
+        assembler.reset()
         val connected = CompletableDeferred<Boolean>()
         connectSignal = connected
         log("Łączenie GATT z ${device.address}…")
@@ -108,6 +118,10 @@ class BudsGatt(
             close()
             return false
         }
+
+        // Default ATT MTU (23) cuts notifications to 20 bytes; the buds send frames up to ~60.
+        val mtuResult = op(MTU_TIMEOUT_MS) { g.requestMtu(REQUESTED_MTU) }
+        if (mtuResult != BluetoothGatt.GATT_SUCCESS) log("Negocjacja MTU nieudana ($mtuResult)")
 
         val services = CompletableDeferred<Int>()
         servicesSignal = services
@@ -229,6 +243,8 @@ class BudsGatt(
         const val CONNECT_TIMEOUT_MS = 10_000L
         const val DESCRIPTOR_TIMEOUT_MS = 3_000L
         const val WRITE_TIMEOUT_MS = 1_000L
+        const val MTU_TIMEOUT_MS = 3_000L
+        const val REQUESTED_MTU = 247
         const val OP_NOT_STARTED = -1
         const val OP_TIMEOUT = -2
         const val OP_DISCONNECTED = -3

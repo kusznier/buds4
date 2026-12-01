@@ -81,6 +81,7 @@ class Frame(
     val command: Int,
     val seq: Int,
     val payload: ByteArray,
+    val raw: ByteArray,
 ) {
     fun isResponse(category: Int, command: Int, seq: Int? = null): Boolean =
         this.category == category &&
@@ -107,11 +108,46 @@ class Frame(
                     command = data[i + 5].toInt() and 0xFF,
                     seq = data[i + 6].toInt() and 0xFF,
                     payload = data.copyOfRange(i + 9, payloadEnd),
+                    raw = data.copyOfRange(i, end),
                 )
                 i = end
             }
             return frames
         }
+    }
+}
+
+/**
+ * Rebuilds frames that arrive split over several notifications. A new notification that starts
+ * with 0xAA while a frame is still incomplete means the old one was truncated: it is dropped.
+ */
+class FrameAssembler(private val log: (String) -> Unit) {
+    private var buffer = ByteArray(0)
+
+    fun feed(data: ByteArray): List<Frame> {
+        if (buffer.isNotEmpty() && data.isNotEmpty() && data[0] == 0xAA.toByte()) {
+            log("Odrzucam niepełną ramkę (${buffer.size} B): ${buffer.toHex()}")
+            buffer = ByteArray(0)
+        }
+        buffer += data
+        val frames = mutableListOf<Frame>()
+        while (buffer.isNotEmpty()) {
+            if (buffer[0] != 0xAA.toByte()) {
+                val next = buffer.indexOfFirst { it == 0xAA.toByte() }
+                buffer = if (next < 0) ByteArray(0) else buffer.copyOfRange(next, buffer.size)
+                continue
+            }
+            if (buffer.size < 2) break
+            val total = 2 + (buffer[1].toInt() and 0xFF)
+            if (buffer.size < total) break
+            frames += Frame.parseAll(buffer.copyOfRange(0, total))
+            buffer = buffer.copyOfRange(total, buffer.size)
+        }
+        return frames
+    }
+
+    fun reset() {
+        buffer = ByteArray(0)
     }
 }
 
