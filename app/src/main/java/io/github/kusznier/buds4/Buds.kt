@@ -49,6 +49,7 @@ object Buds {
     private const val PREFS = "buds"
     private const val KEY_ADDRESS = "address"
     private const val KEY_NAME = "name"
+    private const val KEY_TRANSPORT = "transport"
     private const val HELLO_TIMEOUT_MS = 2_500L
     private const val REGISTER_SETTLE_MS = 1_500L
     private const val ANC_TIMEOUT_MS = 2_000L
@@ -72,13 +73,14 @@ object Buds {
     private var gatt: BudsGatt? = null
     private var pushJob: Job? = null
 
-    /** Transport that worked last time; tried first on the next connect. */
-    @Volatile private var lastTransport = BluetoothDevice.TRANSPORT_LE
+    /** Transport that worked last time; tried first on the next connect. BR/EDR by default. */
+    @Volatile private var lastTransport = BluetoothDevice.TRANSPORT_BREDR
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     fun init(context: Context) {
         app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        lastTransport = prefs.getInt(KEY_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR)
         _state.value = BudsState(
             address = prefs.getString(KEY_ADDRESS, null),
             name = prefs.getString(KEY_NAME, null),
@@ -231,7 +233,12 @@ object Buds {
             setState { it.copy(connection = Connection.DISCONNECTED) }
             return@withLock false
         }
-        lastTransport = transport
+        if (transport != lastTransport) {
+            lastTransport = transport
+            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(KEY_TRANSPORT, transport)
+                .apply()
+        }
         gatt = g
         pushJob?.cancel()
         pushJob = scope.launch { g.frames.collect { handlePush(it) } }
