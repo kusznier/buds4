@@ -52,7 +52,7 @@ class BudsGatt(
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val wasConnected = isConnected
                 isConnected = false
-                log("GATT rozłączony (status $status)")
+                log("GATT disconnected (status $status)")
                 connectSignal?.complete(false)
                 servicesSignal?.complete(-1)
                 pendingOp?.complete(OP_DISCONNECTED)
@@ -92,7 +92,7 @@ class BudsGatt(
             log("RX $shortId: ${value.toHex()}")
             if (characteristic.uuid == Protocol.NOTIFY_CHAR) {
                 assembler.feed(value).forEach { frame ->
-                    if (frame.raw.size != value.size) log("Złożona ramka: ${frame.raw.toHex()}")
+                    if (frame.raw.size != value.size) log("Reassembled frame: ${frame.raw.toHex()}")
                     frames.tryEmit(frame)
                 }
             }
@@ -106,16 +106,16 @@ class BudsGatt(
         val connected = CompletableDeferred<Boolean>()
         connectSignal = connected
         val transportName = if (transport == BluetoothDevice.TRANSPORT_LE) "LE" else "BR/EDR"
-        log("Łączenie GATT ($transportName) z ${device.address}…")
+        log("Connecting GATT ($transportName) to ${device.address}…")
         val g = device.connectGatt(context, false, callback, transport)
         if (g == null) {
-            log("connectGatt zwrócił null")
+            log("connectGatt returned null")
             return false
         }
         gatt = g
 
         if (withTimeoutOrNull(timeoutMs) { connected.await() } != true) {
-            log("Nie udało się połączyć ($transportName)")
+            log("Connection failed ($transportName)")
             close()
             return false
         }
@@ -123,26 +123,26 @@ class BudsGatt(
         // Default ATT MTU (23) cuts notifications to 20 bytes; the buds send frames up to ~60.
         if (transport == BluetoothDevice.TRANSPORT_LE) {
             val mtuResult = op(MTU_TIMEOUT_MS) { g.requestMtu(REQUESTED_MTU) }
-            if (mtuResult != BluetoothGatt.GATT_SUCCESS) log("Negocjacja MTU nieudana ($mtuResult)")
+            if (mtuResult != BluetoothGatt.GATT_SUCCESS) log("MTU negotiation failed ($mtuResult)")
         }
 
         val services = CompletableDeferred<Int>()
         servicesSignal = services
         if (!g.discoverServices()) {
-            log("discoverServices nie wystartował")
+            log("discoverServices did not start")
             close()
             return false
         }
         val status = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { services.await() }
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            log("Odkrywanie usług nieudane: $status")
+            log("Service discovery failed: $status")
             close()
             return false
         }
 
         val service = g.getService(Protocol.SERVICE)
         if (service == null) {
-            log("Brak usługi 079A na urządzeniu")
+            log("079A service not found")
             close()
             return false
         }
@@ -155,16 +155,16 @@ class BudsGatt(
                 it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
             }
         if (writeChar == null || notifyChar == null) {
-            log("Brak charakterystyk zapisu/notyfikacji w 079A")
+            log("079A write/notify characteristics not found")
             close()
             return false
         }
         if (!enableNotifications(notifyChar)) {
-            log("Nie udało się włączyć notyfikacji")
+            log("Could not enable notifications")
             close()
             return false
         }
-        log("GATT gotowy ($transportName)")
+        log("GATT ready ($transportName)")
         return true
     }
 
@@ -191,7 +191,7 @@ class BudsGatt(
         return when (result) {
             BluetoothGatt.GATT_SUCCESS, OP_TIMEOUT -> true
             else -> {
-                log("Zapis nieudany ($result)")
+                log("Write failed ($result)")
                 false
             }
         }
@@ -218,7 +218,7 @@ class BudsGatt(
         val started = try {
             start()
         } catch (e: SecurityException) {
-            log("Brak uprawnień: ${e.message}")
+            log("Permission denied: ${e.message}")
             false
         }
         if (!started) {

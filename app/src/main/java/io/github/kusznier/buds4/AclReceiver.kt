@@ -15,11 +15,11 @@ class AclReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             BluetoothDevice.ACTION_ACL_CONNECTED -> {
-                Buds.addLog("Słuchawki połączone (ACL)")
+                Buds.addLog("Buds connected (ACL)")
                 Buds.warmUp()
             }
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                Buds.addLog("Słuchawki rozłączone (ACL)")
+                Buds.addLog("Buds disconnected (ACL)")
                 Buds.disconnect()
             }
         }

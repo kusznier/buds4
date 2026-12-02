@@ -2,4 +2,54 @@
 <resources>
     <string name="app_name">Buds 4</string>
     <string name="tile_label">Buds 4</string>
+
+    <string name="mode_anc">Noise cancelling</string>
+    <string name="mode_anc_description">Blocks out ambient noise</string>
+    <string name="mode_transparency">Transparency</string>
+    <string name="mode_transparency_description">Lets surrounding sound in</string>
+    <string name="mode_off">ANC off</string>
+    <string name="mode_off_description">No noise processing</string>
+
+    <string name="status_connected">Connected</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_disconnected">Not connected</string>
+
+    <string name="battery_left">Left</string>
+    <string name="battery_right">Right</string>
+    <string name="battery_case">Case</string>
+    <string name="case_hint">Put a bud in the open case to read the case battery</string>
+
+    <string name="noise_control">Noise control</string>
+    <string name="choose_buds">Choose earbuds</string>
+    <string name="change_buds">Change earbuds</string>
+    <string name="connect">Connect</string>
+    <string name="refresh">Refresh</string>
+    <string name="more_options">More options</string>
+    <string name="debug_tools">Debug tools</string>
+
+    <string name="onboarding_title">Control your OnePlus Buds 4</string>
+    <string name="onboarding_body">Pick your paired earbuds to switch noise control and see battery levels, without the vendor app.</string>
+    <string name="paired_devices">Paired devices</string>
+    <string name="no_paired_devices">No paired devices. Pair your earbuds in Bluetooth settings first.</string>
+    <string name="unnamed_device">Unnamed device</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="add_tile_title">Quick Settings tile</string>
+    <string name="add_tile_body">Switch modes and check the battery without opening the app.</string>
+    <string name="add_tile">Add tile</string>
+
+    <string name="tile_setup">Tap to set up</string>
+    <string name="tile_switching">Switching…</string>
+    <string name="battery_single">%1$d%%</string>
+    <string name="battery_left_right">L %1$d · R %2$d%%</string>
+    <string name="battery_with_case">%1$s · case %2$d%%</string>
+
+    <string name="debug_mode_byte">Mode byte (hex)</string>
+    <string name="debug_mode_byte_hint">Sends ANC SET with any value, e.g. 08 to probe Adaptive.</string>
+    <string name="debug_raw_frame">Raw frame (hex)</string>
+    <string name="debug_send">Send</string>
+    <string name="debug_send_frame">Send frame</string>
+    <string name="debug_log">Log</string>
+    <string name="debug_copy">Copy</string>
+    <string name="debug_clear">Clear</string>
 </resources>

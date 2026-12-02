@@ -1,7 +1,9 @@
 package io.github.kusznier.buds4
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -9,9 +11,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Quick Settings tile: each tap moves ANC → Transparency → Off → ANC. Long-press opens the app. */
+/**
+ * Quick Settings tile. Title: current noise-control mode with its icon. Subtitle: battery.
+ * Each tap moves ANC → Transparency → Off → ANC; a long-press opens the app.
+ */
 class AncTileService : TileService() {
     private var job: Job? = null
+
+    override fun onTileAdded() {
+        Buds.setTileAdded(true)
+    }
+
+    override fun onTileRemoved() {
+        Buds.setTileAdded(false)
+    }
 
     override fun onStartListening() {
         job?.cancel()
@@ -35,40 +48,39 @@ class AncTileService : TileService() {
 
     private fun render(state: BudsState) {
         val tile = qsTile ?: return
-        tile.label = getString(R.string.tile_label)
+        val pending = state.pendingMode
+        val mode = state.mode
+
         when {
             !Buds.isConfigured || !Buds.hasPermission() -> {
+                tile.label = getString(R.string.tile_label)
+                tile.subtitle = getString(R.string.tile_setup)
+                tile.icon = Icon.createWithResource(this, R.drawable.ic_buds)
                 tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Skonfiguruj"
             }
-            state.pendingMode != null -> {
+            pending != null -> {
+                tile.label = getString(pending.titleRes)
+                tile.subtitle = getString(R.string.tile_switching)
+                tile.icon = Icon.createWithResource(this, pending.iconRes)
                 tile.state = Tile.STATE_ACTIVE
-                tile.subtitle = "→ ${state.pendingMode.label}…"
-            }
-            state.connection == Connection.CONNECTING -> {
-                tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Łączenie…"
-            }
-            state.mode != null -> {
-                tile.state = if (state.mode == AncMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
-                tile.subtitle = withBattery(state.mode.label, state)
-            }
-            state.connection == Connection.READY -> {
-                tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = withBattery("Połączono", state)
             }
             else -> {
-                tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Stuknij, aby ustawić"
+                tile.label = mode?.let { getString(it.titleRes) } ?: getString(R.string.tile_label)
+                tile.subtitle = batteryText(this, state.battery) ?: connectionText(state.connection)
+                tile.icon = Icon.createWithResource(this, mode?.iconRes ?: R.drawable.ic_buds)
+                tile.state = if (mode == null || mode == AncMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
             }
         }
         tile.updateTile()
     }
 
-    private fun withBattery(text: String, state: BudsState): String {
-        val battery = state.battery?.short().orEmpty()
-        return if (battery.isEmpty()) text else "$text · $battery"
-    }
+    private fun connectionText(connection: Connection): String = getString(
+        when (connection) {
+            Connection.READY -> R.string.status_connected
+            Connection.CONNECTING -> R.string.status_connecting
+            Connection.DISCONNECTED -> R.string.status_disconnected
+        },
+    )
 
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java)
@@ -84,6 +96,31 @@ class AncTileService : TileService() {
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
+        }
+    }
+
+    companion object {
+        /** "100%", "L 90 · R 85%", plus "· case 60%" when the case level is known. */
+        fun batteryText(context: Context, battery: Battery?): String? {
+            if (battery == null) return null
+            val left = battery.left
+            val right = battery.right
+            val buds = when {
+                left != null && right != null && left == right ->
+                    context.getString(R.string.battery_single, left)
+                left != null && right != null ->
+                    context.getString(R.string.battery_left_right, left, right)
+                left != null -> context.getString(R.string.battery_single, left)
+                right != null -> context.getString(R.string.battery_single, right)
+                else -> null
+            }
+            val case = battery.case
+            return when {
+                buds != null && case != null -> context.getString(R.string.battery_with_case, buds, case)
+                buds != null -> buds
+                case != null -> context.getString(R.string.battery_with_case, "–", case)
+                else -> null
+            }
         }
     }
 }

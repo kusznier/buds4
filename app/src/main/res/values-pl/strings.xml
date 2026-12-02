@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_anc">Redukcja szumów</string>
+    <string name="mode_anc_description">Wycisza dźwięki otoczenia</string>
+    <string name="mode_transparency">Transparentny</string>
+    <string name="mode_transparency_description">Przepuszcza dźwięki otoczenia</string>
+    <string name="mode_off">ANC wyłączone</string>
+    <string name="mode_off_description">Bez przetwarzania dźwięku</string>
+
+    <string name="status_connected">Połączono</string>
+    <string name="status_connecting">Łączenie…</string>
+    <string name="status_disconnected">Niepołączone</string>
+
+    <string name="battery_left">Lewa</string>
+    <string name="battery_right">Prawa</string>
+    <string name="battery_case">Etui</string>
+    <string name="case_hint">Włóż słuchawkę do otwartego etui, aby odczytać jego baterię</string>
+
+    <string name="noise_control">Kontrola szumów</string>
+    <string name="choose_buds">Wybierz słuchawki</string>
+    <string name="change_buds">Zmień słuchawki</string>
+    <string name="connect">Połącz</string>
+    <string name="refresh">Odśwież</string>
+    <string name="more_options">Więcej opcji</string>
+    <string name="debug_tools">Narzędzia debugowania</string>
+
+    <string name="onboarding_title">Steruj OnePlus Buds 4</string>
+    <string name="onboarding_body">Wybierz sparowane słuchawki, aby przełączać tryby i widzieć baterię, bez aplikacji producenta.</string>
+    <string name="paired_devices">Sparowane urządzenia</string>
+    <string name="no_paired_devices">Brak sparowanych urządzeń. Najpierw sparuj słuchawki w ustawieniach Bluetooth.</string>
+    <string name="unnamed_device">Bez nazwy</string>
+    <string name="cancel">Anuluj</string>
+
+    <string name="add_tile_title">Kafelek w szybkich ustawieniach</string>
+    <string name="add_tile_body">Przełączaj tryby i sprawdzaj baterię bez otwierania aplikacji.</string>
+    <string name="add_tile">Dodaj kafelek</string>
+
+    <string name="tile_setup">Stuknij, aby skonfigurować</string>
+    <string name="tile_switching">Przełączanie…</string>
+    <string name="battery_single">%1$d%%</string>
+    <string name="battery_left_right">L %1$d · P %2$d%%</string>
+    <string name="battery_with_case">%1$s · etui %2$d%%</string>
+
+    <string name="debug_mode_byte">Bajt trybu (hex)</string>
+    <string name="debug_mode_byte_hint">Wysyła ANC SET z dowolną wartością, np. 08 do testu Adaptive.</string>
+    <string name="debug_raw_frame">Surowa ramka (hex)</string>
+    <string name="debug_send">Wyślij</string>
+    <string name="debug_send_frame">Wyślij ramkę</string>
+    <string name="debug_log">Log</string>
+    <string name="debug_copy">Kopiuj</string>
+    <string name="debug_clear">Wyczyść</string>
+</resources>

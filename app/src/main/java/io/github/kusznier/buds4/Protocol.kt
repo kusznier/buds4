@@ -1,5 +1,7 @@
 package io.github.kusznier.buds4
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import java.util.UUID
 
 /**
@@ -77,17 +79,22 @@ object Protocol {
     fun hex(text: String): ByteArray {
         val clean = text.replace("0x", "", ignoreCase = true)
             .filter { it.isLetterOrDigit() }
-        require(clean.length % 2 == 0) { "Nieparzysta liczba znaków hex" }
+        require(clean.length % 2 == 0) { "Odd number of hex digits" }
         return ByteArray(clean.length / 2) { i ->
             clean.substring(i * 2, i * 2 + 2).toInt(16).toByte()
         }
     }
 }
 
-enum class AncMode(val value: Int, val label: String) {
-    ANC(0x01, "ANC"),
-    TRANSPARENCY(0x04, "Transparentny"),
-    OFF(0x02, "Wyłączony");
+enum class AncMode(
+    val value: Int,
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
+    @DrawableRes val iconRes: Int,
+) {
+    ANC(0x01, R.string.mode_anc, R.string.mode_anc_description, R.drawable.ic_mode_anc),
+    TRANSPARENCY(0x04, R.string.mode_transparency, R.string.mode_transparency_description, R.drawable.ic_mode_transparency),
+    OFF(0x02, R.string.mode_off, R.string.mode_off_description, R.drawable.ic_mode_off);
 
     /** Tile cycle: ANC → Transparency → Off → ANC. */
     fun next(): AncMode = when (this) {
@@ -151,7 +158,7 @@ class FrameAssembler(private val log: (String) -> Unit) {
 
     fun feed(data: ByteArray): List<Frame> {
         if (buffer.isNotEmpty() && data.isNotEmpty() && data[0] == 0xAA.toByte()) {
-            log("Odrzucam niepełną ramkę (${buffer.size} B): ${buffer.toHex()}")
+            log("Dropping incomplete frame (${buffer.size} B): ${buffer.toHex()}")
             buffer = ByteArray(0)
         }
         buffer += data

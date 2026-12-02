@@ -26,13 +26,8 @@ import java.util.Locale
 
 enum class Connection { DISCONNECTED, CONNECTING, READY }
 
-data class Battery(val left: Int?, val right: Int?, val case: Int?) {
-    /** "100/95%" for the buds; the case only when known. */
-    fun short(): String {
-        val buds = listOfNotNull(left, right).joinToString("/")
-        return if (buds.isEmpty()) "" else "$buds%"
-    }
-}
+/** Battery levels in percent; null when the buds have not reported that part yet. */
+data class Battery(val left: Int?, val right: Int?, val case: Int?)
 
 data class BudsState(
     val address: String? = null,
@@ -51,6 +46,8 @@ object Buds {
     private const val KEY_NAME = "name"
     private const val KEY_TRANSPORT = "transport"
     private const val KEY_MODE = "mode"
+    private const val KEY_DEBUG = "debug"
+    private const val KEY_TILE_ADDED = "tile_added"
     private const val STATUS_NOT_READY = 0x0E
     private const val HELLO_TIMEOUT_MS = 2_500L
     private const val REGISTER_SETTLE_MS = 1_500L
@@ -71,6 +68,12 @@ object Buds {
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
+    private val _debugEnabled = MutableStateFlow(false)
+    val debugEnabled: StateFlow<Boolean> = _debugEnabled.asStateFlow()
+
+    private val _tileAdded = MutableStateFlow(false)
+    val tileAdded: StateFlow<Boolean> = _tileAdded.asStateFlow()
+
     private val sessionMutex = Mutex()
     private val commandMutex = Mutex()
     private var gatt: BudsGatt? = null
@@ -84,6 +87,8 @@ object Buds {
         app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         lastTransport = prefs.getInt(KEY_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR)
+        _debugEnabled.value = prefs.getBoolean(KEY_DEBUG, false)
+        _tileAdded.value = prefs.getBoolean(KEY_TILE_ADDED, false)
         _state.value = BudsState(
             address = prefs.getString(KEY_ADDRESS, null),
             name = prefs.getString(KEY_NAME, null),
@@ -97,6 +102,16 @@ object Buds {
         if (mode == null) edit.remove(KEY_MODE) else edit.putInt(KEY_MODE, mode.value)
         edit.apply()
         setState { it.copy(mode = mode) }
+    }
+
+    fun setDebugEnabled(enabled: Boolean) {
+        _debugEnabled.value = enabled
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DEBUG, enabled).apply()
+    }
+
+    fun setTileAdded(added: Boolean) {
+        _tileAdded.value = added
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_TILE_ADDED, added).apply()
     }
 
     val isConfigured: Boolean get() = _state.value.address != null
@@ -119,7 +134,7 @@ object Buds {
             .remove(KEY_MODE)
             .apply()
         setState { BudsState(address = device.address, name = name) }
-        addLog("Wybrano ${name ?: "?"} (${device.address})")
+        addLog("Selected ${name ?: "?"} (${device.address})")
     }
 
     fun addLog(line: String) {
@@ -149,7 +164,7 @@ object Buds {
             var result = trySetMode(mode)
             if (result == SetResult.NO_RESPONSE) {
                 // A stale link is the usual cause: rebuild the session once and retry.
-                addLog("Ponawiam po odświeżeniu sesji")
+                addLog("Retrying with a fresh session")
                 sessionMutex.withLock { disconnect() }
                 result = trySetMode(mode)
             }
@@ -170,19 +185,19 @@ object Buds {
         }
         return when {
             response == null -> {
-                addLog("Brak odpowiedzi na ANC SET")
+                addLog("No response to ANC SET")
                 SetResult.NO_RESPONSE
             }
             response.status == 0 -> {
-                addLog("ANC → ${mode.label}: przyjęte")
+                addLog("ANC → ${mode.name}: accepted")
                 SetResult.ACCEPTED
             }
             response.status == STATUS_NOT_READY -> {
-                addLog("ANC → ${mode.label}: słuchawki niegotowe (0x0E), włóż je do uszu")
+                addLog("ANC → ${mode.name}: buds not ready (0x0E), put them in your ears")
                 SetResult.REJECTED
             }
             else -> {
-                addLog("ANC → ${mode.label}: odrzucone (status ${response.status})")
+                addLog("ANC → ${mode.name}: rejected (status ${response.status})")
                 SetResult.REJECTED
             }
         }
@@ -196,7 +211,7 @@ object Buds {
             it.isResponse(Protocol.CAT_ANC, Protocol.CMD_SET, Protocol.SEQ_ANC_SET)
         }
         val status = response?.status
-        addLog("ANC SET 0x%02X → %s".format(value, status?.let { "status $it" } ?: "brak odpowiedzi"))
+        addLog("ANC SET 0x%02X → %s".format(value, status?.let { "status $it" } ?: "no response"))
         if (status == 0) rememberMode(AncMode.fromValue(value))
         status
     }
@@ -213,16 +228,16 @@ object Buds {
         }
         val address = _state.value.address
         if (address == null) {
-            addLog("Nie wybrano słuchawek")
+            addLog("No buds selected")
             return@withLock false
         }
         if (!hasPermission()) {
-            addLog("Brak uprawnienia BLUETOOTH_CONNECT")
+            addLog("BLUETOOTH_CONNECT permission missing")
             return@withLock false
         }
         val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) {
-            addLog("Bluetooth wyłączony")
+            addLog("Bluetooth is off")
             return@withLock false
         }
 
@@ -259,11 +274,11 @@ object Buds {
         val hello = g.request(Protocol.HELLO, HELLO_TIMEOUT_MS) {
             it.isResponse(Protocol.CAT_SYSTEM, Protocol.CMD_HELLO)
         }
-        if (hello == null) addLog("Brak odpowiedzi na HELLO, kontynuuję")
+        if (hello == null) addLog("No HELLO response, continuing")
         g.write(Protocol.REGISTER)
         delay(REGISTER_SETTLE_MS)
 
-        addLog("Sesja gotowa w ${System.currentTimeMillis() - started} ms")
+        addLog("Session ready in ${System.currentTimeMillis() - started} ms")
         setState { it.copy(connection = Connection.READY) }
         scope.launch { refreshBattery() }
         true
@@ -275,8 +290,8 @@ object Buds {
         val p = frame.payload
         if (p.isEmpty()) return
         when (p[0].toInt() and 0xFF) {
-            0x01 -> Protocol.parseLevels(p, 1)?.let { updateBattery(it, "raport") }
-            0x02 -> addLog("Stan słuchawek (02): " + pairs(p).entries.joinToString { "${it.key}=%02X".format(it.value) })
+            0x01 -> Protocol.parseLevels(p, 1)?.let { updateBattery(it, "report") }
+            0x02 -> addLog("Bud state (02): " + pairs(p).entries.joinToString { "${it.key}=%02X".format(it.value) })
         }
     }
 
@@ -289,7 +304,7 @@ object Buds {
             case = levels[3] ?: old?.case,
         )
         setState { it.copy(battery = battery) }
-        addLog("Bateria ($source): L ${battery.left ?: "?"}%, P ${battery.right ?: "?"}%, etui ${battery.case ?: "?"}%")
+        addLog("Battery ($source): L ${battery.left ?: "?"}%, R ${battery.right ?: "?"}%, case ${battery.case ?: "?"}%")
     }
 
     /** Asks the buds for battery levels; logs the raw answer so its format can be confirmed. */
@@ -300,14 +315,14 @@ object Buds {
             it.category == Protocol.CAT_BATTERY && (it.command and 0x80) != 0
         }
         if (response == null) {
-            addLog("Brak odpowiedzi na zapytanie o baterię")
+            addLog("No response to battery query")
             return@withLock
         }
         val levels = Protocol.parseLevels(response.payload, 0)
         if (levels == null) {
-            addLog("Nieznany format baterii: ${response.payload.toHex()}")
+            addLog("Unknown battery format: ${response.payload.toHex()}")
         } else {
-            updateBattery(levels, "zapytanie")
+            updateBattery(levels, "query")
         }
     }
 
