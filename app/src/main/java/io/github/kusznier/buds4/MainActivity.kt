@@ -128,6 +128,13 @@ private fun MainScreen() {
                                 Connection.READY -> "Sesja gotowa"
                             } + (state.mode?.let { " · ${it.label}" } ?: ""),
                         )
+                        state.battery?.let { b ->
+                            Text(
+                                "Bateria: L ${b.left?.let { "$it%" } ?: "?"} · " +
+                                    "P ${b.right?.let { "$it%" } ?: "?"}" +
+                                    (b.case?.let { " · etui $it%" } ?: ""),
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = {
                                 if (hasPermission) {

@@ -99,29 +99,32 @@ class BudsGatt(
         }
     }
 
-    /** Connects over LE, discovers services and subscribes to the 079A notify characteristic. */
-    suspend fun connect(device: BluetoothDevice): Boolean {
+    /** Connects over [transport], discovers services and subscribes to the 079A notify characteristic. */
+    suspend fun connect(device: BluetoothDevice, transport: Int, timeoutMs: Long): Boolean {
         close()
         assembler.reset()
         val connected = CompletableDeferred<Boolean>()
         connectSignal = connected
-        log("Łączenie GATT z ${device.address}…")
-        val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        val transportName = if (transport == BluetoothDevice.TRANSPORT_LE) "LE" else "BR/EDR"
+        log("Łączenie GATT ($transportName) z ${device.address}…")
+        val g = device.connectGatt(context, false, callback, transport)
         if (g == null) {
             log("connectGatt zwrócił null")
             return false
         }
         gatt = g
 
-        if (withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connected.await() } != true) {
-            log("Nie udało się połączyć")
+        if (withTimeoutOrNull(timeoutMs) { connected.await() } != true) {
+            log("Nie udało się połączyć ($transportName)")
             close()
             return false
         }
 
         // Default ATT MTU (23) cuts notifications to 20 bytes; the buds send frames up to ~60.
-        val mtuResult = op(MTU_TIMEOUT_MS) { g.requestMtu(REQUESTED_MTU) }
-        if (mtuResult != BluetoothGatt.GATT_SUCCESS) log("Negocjacja MTU nieudana ($mtuResult)")
+        if (transport == BluetoothDevice.TRANSPORT_LE) {
+            val mtuResult = op(MTU_TIMEOUT_MS) { g.requestMtu(REQUESTED_MTU) }
+            if (mtuResult != BluetoothGatt.GATT_SUCCESS) log("Negocjacja MTU nieudana ($mtuResult)")
+        }
 
         val services = CompletableDeferred<Int>()
         servicesSignal = services
@@ -161,7 +164,7 @@ class BudsGatt(
             close()
             return false
         }
-        log("GATT gotowy")
+        log("GATT gotowy ($transportName)")
         return true
     }
 

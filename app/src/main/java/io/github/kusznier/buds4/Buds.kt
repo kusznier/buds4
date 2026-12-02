@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.service.quicksettings.TileService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,12 +26,21 @@ import java.util.Locale
 
 enum class Connection { DISCONNECTED, CONNECTING, READY }
 
+data class Battery(val left: Int?, val right: Int?, val case: Int?) {
+    /** "100/95%" for the buds; the case only when known. */
+    fun short(): String {
+        val buds = listOfNotNull(left, right).joinToString("/")
+        return if (buds.isEmpty()) "" else "$buds%"
+    }
+}
+
 data class BudsState(
     val address: String? = null,
     val name: String? = null,
     val connection: Connection = Connection.DISCONNECTED,
     val mode: AncMode? = null,
     val pendingMode: AncMode? = null,
+    val battery: Battery? = null,
 )
 
 /** App-wide owner of the GATT session; the tile, the screen and the ACL receiver all go through it. */
@@ -42,6 +52,10 @@ object Buds {
     private const val HELLO_TIMEOUT_MS = 2_500L
     private const val REGISTER_SETTLE_MS = 1_500L
     private const val ANC_TIMEOUT_MS = 2_000L
+    private const val LE_CONNECT_TIMEOUT_MS = 5_000L
+    private const val BREDR_CONNECT_TIMEOUT_MS = 8_000L
+    private const val PUSH_SEQ = 0xFF
+    private const val CMD_PUSH = 0x02
     private const val MAX_LOG_LINES = 300
 
     private lateinit var app: Context
@@ -56,6 +70,10 @@ object Buds {
     private val sessionMutex = Mutex()
     private val commandMutex = Mutex()
     private var gatt: BudsGatt? = null
+    private var pushJob: Job? = null
+
+    /** Transport that worked last time; tried first on the next connect. */
+    @Volatile private var lastTransport = BluetoothDevice.TRANSPORT_LE
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     fun init(context: Context) {
@@ -198,11 +216,25 @@ object Buds {
         val g = BudsGatt(app, ::addLog) {
             setState { it.copy(connection = Connection.DISCONNECTED) }
         }
-        if (!g.connect(adapter.getRemoteDevice(address))) {
+        val device = adapter.getRemoteDevice(address)
+        // LE is only reachable shortly after the buds connect; GATT over BR/EDR rides the audio link.
+        val order = if (lastTransport == BluetoothDevice.TRANSPORT_BREDR) {
+            listOf(BluetoothDevice.TRANSPORT_BREDR, BluetoothDevice.TRANSPORT_LE)
+        } else {
+            listOf(BluetoothDevice.TRANSPORT_LE, BluetoothDevice.TRANSPORT_BREDR)
+        }
+        val transport = order.firstOrNull { t ->
+            val timeout = if (t == BluetoothDevice.TRANSPORT_LE) LE_CONNECT_TIMEOUT_MS else BREDR_CONNECT_TIMEOUT_MS
+            g.connect(device, t, timeout)
+        }
+        if (transport == null) {
             setState { it.copy(connection = Connection.DISCONNECTED) }
             return@withLock false
         }
+        lastTransport = transport
         gatt = g
+        pushJob?.cancel()
+        pushJob = scope.launch { g.frames.collect { handlePush(it) } }
 
         val hello = g.request(Protocol.HELLO, HELLO_TIMEOUT_MS) {
             it.isResponse(Protocol.CAT_SYSTEM, Protocol.CMD_HELLO)
@@ -216,7 +248,39 @@ object Buds {
         true
     }
 
+    /** Unsolicited reports: category 04, command 02, seq FF; the first payload byte is the report type. */
+    private fun handlePush(frame: Frame) {
+        if (frame.category != Protocol.CAT_ANC || frame.command != CMD_PUSH || frame.seq != PUSH_SEQ) return
+        val p = frame.payload
+        if (p.isEmpty()) return
+        when (p[0].toInt() and 0xFF) {
+            0x01 -> {
+                // 01 <count> (<id> <level>)*  — id 1 = left, 2 = right, 3 = case (assumed)
+                val levels = pairs(p).mapValues { (_, v) -> v and 0x7F }
+                val battery = Battery(levels[1], levels[2], levels[3])
+                setState { it.copy(battery = battery) }
+                addLog("Bateria: L ${battery.left ?: "?"}%, P ${battery.right ?: "?"}%, etui ${battery.case ?: "?"}%")
+            }
+            0x02 -> addLog("Stan słuchawek (02): " + pairs(p).entries.joinToString { "${it.key}=%02X".format(it.value) })
+        }
+    }
+
+    /** Decodes "<type> <count> (<id> <value>)*". */
+    private fun pairs(p: ByteArray): Map<Int, Int> {
+        if (p.size < 2) return emptyMap()
+        val count = p[1].toInt() and 0xFF
+        val result = mutableMapOf<Int, Int>()
+        for (i in 0 until count) {
+            val at = 2 + i * 2
+            if (at + 1 >= p.size) break
+            result[p[at].toInt() and 0xFF] = p[at + 1].toInt() and 0xFF
+        }
+        return result
+    }
+
     fun disconnect() {
+        pushJob?.cancel()
+        pushJob = null
         gatt?.close()
         gatt = null
         setState { it.copy(connection = Connection.DISCONNECTED) }

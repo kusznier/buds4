@@ -51,11 +51,11 @@ class AncTileService : TileService() {
             }
             state.mode != null -> {
                 tile.state = if (state.mode == AncMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
-                tile.subtitle = state.mode.label
+                tile.subtitle = withBattery(state.mode.label, state)
             }
             state.connection == Connection.READY -> {
                 tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Połączono"
+                tile.subtitle = withBattery("Połączono", state)
             }
             else -> {
                 tile.state = Tile.STATE_INACTIVE
@@ -63,6 +63,11 @@ class AncTileService : TileService() {
             }
         }
         tile.updateTile()
+    }
+
+    private fun withBattery(text: String, state: BudsState): String {
+        val battery = state.battery?.short().orEmpty()
+        return if (battery.isEmpty()) text else "$text · $battery"
     }
 
     private fun openApp() {
