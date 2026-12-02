@@ -50,6 +50,8 @@ object Buds {
     private const val KEY_ADDRESS = "address"
     private const val KEY_NAME = "name"
     private const val KEY_TRANSPORT = "transport"
+    private const val KEY_MODE = "mode"
+    private const val STATUS_NOT_READY = 0x0E
     private const val HELLO_TIMEOUT_MS = 2_500L
     private const val REGISTER_SETTLE_MS = 1_500L
     private const val ANC_TIMEOUT_MS = 2_000L
@@ -84,7 +86,16 @@ object Buds {
         _state.value = BudsState(
             address = prefs.getString(KEY_ADDRESS, null),
             name = prefs.getString(KEY_NAME, null),
+            // The buds keep their mode through the case, and only this app changes it here.
+            mode = AncMode.fromValue(prefs.getInt(KEY_MODE, -1)),
         )
+    }
+
+    private fun rememberMode(mode: AncMode?) {
+        val edit = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (mode == null) edit.remove(KEY_MODE) else edit.putInt(KEY_MODE, mode.value)
+        edit.apply()
+        setState { it.copy(mode = mode) }
     }
 
     val isConfigured: Boolean get() = _state.value.address != null
@@ -104,6 +115,7 @@ object Buds {
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_ADDRESS, device.address)
             .putString(KEY_NAME, name)
+            .remove(KEY_MODE)
             .apply()
         setState { BudsState(address = device.address, name = name) }
         addLog("Wybrano ${name ?: "?"} (${device.address})")
@@ -140,11 +152,7 @@ object Buds {
                 sessionMutex.withLock { disconnect() }
                 result = trySetMode(mode)
             }
-            when (result) {
-                SetResult.ACCEPTED -> setState { it.copy(mode = mode) }
-                SetResult.REJECTED -> setState { it.copy(mode = null) }
-                SetResult.NO_RESPONSE -> Unit
-            }
+            if (result == SetResult.ACCEPTED) rememberMode(mode)
             result == SetResult.ACCEPTED
         } finally {
             setState { it.copy(pendingMode = null) }
@@ -168,6 +176,10 @@ object Buds {
                 addLog("ANC → ${mode.label}: przyjęte")
                 SetResult.ACCEPTED
             }
+            response.status == STATUS_NOT_READY -> {
+                addLog("ANC → ${mode.label}: słuchawki niegotowe (0x0E), włóż je do uszu")
+                SetResult.REJECTED
+            }
             else -> {
                 addLog("ANC → ${mode.label}: odrzucone (status ${response.status})")
                 SetResult.REJECTED
@@ -184,7 +196,7 @@ object Buds {
         }
         val status = response?.status
         addLog("ANC SET 0x%02X → %s".format(value, status?.let { "status $it" } ?: "brak odpowiedzi"))
-        if (status == 0) setState { it.copy(mode = AncMode.fromValue(value)) }
+        if (status == 0) rememberMode(AncMode.fromValue(value))
         status
     }
 
