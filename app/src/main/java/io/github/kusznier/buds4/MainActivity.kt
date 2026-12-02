@@ -145,6 +145,9 @@ private fun MainScreen() {
                             }) { Text(if (state.address == null) "Wybierz słuchawki" else "Zmień") }
                             if (state.address != null) {
                                 OutlinedButton(onClick = { Buds.warmUp() }) { Text("Połącz") }
+                                OutlinedButton(onClick = { scope.launch { Buds.refreshBattery() } }) {
+                                    Text("Bateria")
+                                }
                             }
                         }
                     }

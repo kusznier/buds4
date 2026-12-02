@@ -17,6 +17,7 @@ object Protocol {
 
     const val CAT_SYSTEM = 0x00
     const val CAT_ANC = 0x04
+    const val CAT_BATTERY = 0x06
 
     const val CMD_HELLO = 0x01
     const val CMD_SET = 0x04
@@ -28,6 +29,30 @@ object Protocol {
 
     /** Device token from the Nord Buds 3 Pro; Buds 4 accepts it as well. */
     val REGISTER: ByteArray = hex("AA 0C 00 00 00 85 41 05 00 00 B5 50 A0 69")
+
+    /** Battery query from the reverse-engineered script; the response format is still unknown. */
+    val BATTERY_QUERY: ByteArray = hex("AA 07 00 00 06 01 25 00 00")
+
+    /**
+     * Reads "<count> (<id> <level>)*" starting at [start], or with one extra status byte before it.
+     * id 1 = left, 2 = right, 3 = case (assumed); bit 7 of a level is treated as a charging flag.
+     */
+    fun parseLevels(p: ByteArray, start: Int): Map<Int, Int>? {
+        candidates@ for (offset in listOf(start, start + 1)) {
+            if (offset >= p.size) continue
+            val count = p[offset].toInt() and 0xFF
+            if (count == 0 || p.size != offset + 1 + 2 * count) continue
+            val result = mutableMapOf<Int, Int>()
+            for (i in 0 until count) {
+                val id = p[offset + 1 + i * 2].toInt() and 0xFF
+                val level = p[offset + 2 + i * 2].toInt() and 0x7F
+                if (id !in 1..3 || level > 100) continue@candidates
+                result[id] = level
+            }
+            return result
+        }
+        return null
+    }
 
     fun frame(category: Int, command: Int, seq: Int, payload: ByteArray): ByteArray {
         val len = 7 + payload.size

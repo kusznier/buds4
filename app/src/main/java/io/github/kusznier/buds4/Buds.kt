@@ -58,6 +58,7 @@ object Buds {
     private const val LE_CONNECT_TIMEOUT_MS = 5_000L
     private const val BREDR_CONNECT_TIMEOUT_MS = 8_000L
     private const val PUSH_SEQ = 0xFF
+    private const val BATTERY_TIMEOUT_MS = 2_000L
     private const val CMD_PUSH = 0x02
     private const val MAX_LOG_LINES = 300
 
@@ -264,6 +265,7 @@ object Buds {
 
         addLog("Sesja gotowa w ${System.currentTimeMillis() - started} ms")
         setState { it.copy(connection = Connection.READY) }
+        scope.launch { refreshBattery() }
         true
     }
 
@@ -273,14 +275,39 @@ object Buds {
         val p = frame.payload
         if (p.isEmpty()) return
         when (p[0].toInt() and 0xFF) {
-            0x01 -> {
-                // 01 <count> (<id> <level>)*  — id 1 = left, 2 = right, 3 = case (assumed)
-                val levels = pairs(p).mapValues { (_, v) -> v and 0x7F }
-                val battery = Battery(levels[1], levels[2], levels[3])
-                setState { it.copy(battery = battery) }
-                addLog("Bateria: L ${battery.left ?: "?"}%, P ${battery.right ?: "?"}%, etui ${battery.case ?: "?"}%")
-            }
+            0x01 -> Protocol.parseLevels(p, 1)?.let { updateBattery(it, "raport") }
             0x02 -> addLog("Stan słuchawek (02): " + pairs(p).entries.joinToString { "${it.key}=%02X".format(it.value) })
+        }
+    }
+
+    private fun updateBattery(levels: Map<Int, Int>, source: String) {
+        // Merge: a report may cover only the buds or only the case.
+        val old = _state.value.battery
+        val battery = Battery(
+            left = levels[1] ?: old?.left,
+            right = levels[2] ?: old?.right,
+            case = levels[3] ?: old?.case,
+        )
+        setState { it.copy(battery = battery) }
+        addLog("Bateria ($source): L ${battery.left ?: "?"}%, P ${battery.right ?: "?"}%, etui ${battery.case ?: "?"}%")
+    }
+
+    /** Asks the buds for battery levels; logs the raw answer so its format can be confirmed. */
+    suspend fun refreshBattery() = commandMutex.withLock {
+        if (!ensureSession()) return@withLock
+        val g = gatt ?: return@withLock
+        val response = g.request(Protocol.BATTERY_QUERY, BATTERY_TIMEOUT_MS) {
+            it.category == Protocol.CAT_BATTERY && (it.command and 0x80) != 0
+        }
+        if (response == null) {
+            addLog("Brak odpowiedzi na zapytanie o baterię")
+            return@withLock
+        }
+        val levels = Protocol.parseLevels(response.payload, 0)
+        if (levels == null) {
+            addLog("Nieznany format baterii: ${response.payload.toHex()}")
+        } else {
+            updateBattery(levels, "zapytanie")
         }
     }
 
