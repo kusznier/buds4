@@ -1,55 +1,173 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Buds 4</string>
-    <string name="tile_label">Buds 4</string>
+    <string name="app_name" translatable="false">Buds 4</string>
+    <string name="tile_label" translatable="false">Buds 4</string>
 
+    <!-- Noise control -->
+    <string name="noise_control">Noise Control</string>
     <string name="mode_anc">Noise cancelling</string>
-    <string name="mode_anc_description">Blocks out ambient noise</string>
+    <string name="mode_anc_short">Noise Cancel</string>
+    <string name="mode_adaptive">Adaptive</string>
     <string name="mode_transparency">Transparency</string>
-    <string name="mode_transparency_description">Lets surrounding sound in</string>
     <string name="mode_off">ANC off</string>
-    <string name="mode_off_description">No noise processing</string>
+    <string name="mode_off_short">Off</string>
+    <string name="anc_strength">Strength</string>
+    <string name="anc_smart">Smart</string>
+    <string name="anc_deep">Deep</string>
+    <string name="anc_medium">Medium</string>
+    <string name="anc_light">Light</string>
 
+    <!-- Status -->
     <string name="status_connected">Connected</string>
+    <string name="status_connected_codec">Connected with %1$s</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_disconnected">Not connected</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="refresh">Refresh</string>
+    <string name="back">Back</string>
+    <string name="volume">Media volume</string>
 
+    <!-- Battery -->
     <string name="battery_left">Left</string>
     <string name="battery_right">Right</string>
     <string name="battery_case">Case</string>
-    <string name="case_hint">Put a bud in the open case to read the case battery</string>
+    <string name="wear_in_ear">in ear</string>
+    <string name="wear_in_case">in case</string>
+    <string name="side_with_state">%1$s, %2$s</string>
+    <string name="case_put_bud">Put a bud in</string>
+    <string name="charging">Charging</string>
 
-    <string name="noise_control">Noise control</string>
+    <!-- Home categories -->
+    <string name="cat_sound">Sound</string>
+    <string name="cat_controls">Controls</string>
+    <string name="cat_controls_sub">Taps and holds</string>
+    <string name="cat_features">Features</string>
+    <string name="cat_features_sub">%1$d on</string>
+    <string name="cat_tools">Tools</string>
+    <string name="cat_tools_sub">Find and fit</string>
+    <string name="about">About</string>
+    <string name="about_sub">Version %1$s · based on OpenBuds</string>
+
+    <!-- Onboarding and device choice -->
+    <string name="onboarding_title">Control your OnePlus Buds 4</string>
+    <string name="onboarding_body">Pick your paired earbuds to change noise control, sound and gestures, without the vendor app.</string>
     <string name="choose_buds">Choose earbuds</string>
     <string name="change_buds">Change earbuds</string>
-    <string name="connect">Connect</string>
-    <string name="refresh">Refresh</string>
-    <string name="more_options">More options</string>
-    <string name="debug_tools">Debug tools</string>
-
-    <string name="onboarding_title">Control your OnePlus Buds 4</string>
-    <string name="onboarding_body">Pick your paired earbuds to switch noise control and see battery levels, without the vendor app.</string>
     <string name="paired_devices">Paired devices</string>
     <string name="no_paired_devices">No paired devices. Pair your earbuds in Bluetooth settings first.</string>
     <string name="unnamed_device">Unnamed device</string>
     <string name="cancel">Cancel</string>
 
+    <!-- Tile -->
     <string name="add_tile_title">Quick Settings tile</string>
     <string name="add_tile_body">Switch modes and check the battery without opening the app.</string>
     <string name="add_tile">Add tile</string>
-
     <string name="tile_setup">Tap to set up</string>
     <string name="tile_switching">Switching…</string>
     <string name="battery_single">%1$d%%</string>
     <string name="battery_left_right">L %1$d · R %2$d%%</string>
     <string name="battery_with_case">%1$s · case %2$d%%</string>
 
-    <string name="debug_mode_byte">Mode byte (hex)</string>
-    <string name="debug_mode_byte_hint">Sends ANC SET with any value, e.g. 08 to probe Adaptive.</string>
-    <string name="debug_raw_frame">Raw frame (hex)</string>
+    <!-- Sound -->
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_balanced">Balanced</string>
+    <string name="eq_serenade">Serenade</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_custom">Custom %1$d</string>
+    <string name="enhancements">Enhancements</string>
+    <string name="bass_strength">Bass strength</string>
+
+    <!-- Features -->
+    <string name="listening">Listening</string>
+    <string name="connections">Connections</string>
+    <string name="prompt_volume">Prompt volume</string>
+    <string name="feature_wear_detection">Wear detection</string>
+    <string name="feature_wear_detection_desc">Pause when you take an earbud out.</string>
+    <string name="feature_smart_volume">Smart volume</string>
+    <string name="feature_smart_volume_desc">Adjust volume to the noise around you.</string>
+    <string name="feature_game_mode">Game mode</string>
+    <string name="feature_game_mode_desc">Lower latency for games and video.</string>
+    <string name="feature_dual_connection">Dual connection</string>
+    <string name="feature_dual_connection_desc">Stay connected to two devices.</string>
+    <string name="feature_bass_wave">BassWave</string>
+    <string name="feature_bass_wave_desc">Extra bass from the dynamic driver.</string>
+    <string name="feature_spatial">3D Audio</string>
+    <string name="feature_spatial_desc">Wider, spatial sound.</string>
+    <string name="device_connected">Connected</string>
+    <string name="device_not_connected">Not connected</string>
+    <string name="device_this">this phone</string>
+    <string name="device_playing">playing</string>
+
+    <!-- Controls -->
+    <string name="during_calls">During calls</string>
+    <string name="no_controls">No controls reported.</string>
+    <string name="hold_cycle_title">Modes to cycle through, on both earbuds and in the tile</string>
+    <string name="action_single_tap">Single tap</string>
+    <string name="action_double_tap">Double tap</string>
+    <string name="action_triple_tap">Triple tap</string>
+    <string name="action_touch_and_hold">Touch and hold</string>
+    <string name="action_slide">Slide</string>
+    <string name="action_long_hold">Long hold</string>
+    <string name="fn_nothing">Nothing</string>
+    <string name="fn_play_pause">Play or pause</string>
+    <string name="fn_voice_assistant">Voice assistant</string>
+    <string name="fn_previous">Previous track</string>
+    <string name="fn_next">Next track</string>
+    <string name="fn_volume">Volume</string>
+    <string name="fn_cycle_noise">Cycle noise modes</string>
+    <string name="fn_change_track">Change track</string>
+    <string name="fn_volume_up">Volume up</string>
+    <string name="fn_volume_down">Volume down</string>
+    <string name="fn_switch_devices">Switch devices</string>
+    <string name="fn_game_mode">Game mode</string>
+    <string name="fn_decline_call">Decline call</string>
+    <string name="fn_answer_end_call">Answer or end call</string>
+    <string name="fn_unknown">Function %1$d</string>
+
+    <!-- Tools -->
+    <string name="find_title">Find earbuds</string>
+    <string name="find_desc">Ring both earbuds.</string>
+    <string name="find_confirm">They will play a loud sound. Take them out of your ears first.</string>
+    <string name="ring">Ring</string>
+    <string name="stop">Stop</string>
+    <string name="fit_title">Fit test</string>
+    <string name="fit_desc">Check the seal of each earbud.</string>
+    <string name="fit_confirm">Wear both earbuds. A short sound plays for about 10 seconds.</string>
+    <string name="fit_check">Check</string>
+    <string name="fit_running">Testing…</string>
+    <string name="start">Start</string>
+    <string name="fit_result">Left: %1$s · Right: %2$s</string>
+    <string name="fit_good">good seal</string>
+    <string name="fit_average">average seal</string>
+    <string name="fit_poor">poor seal</string>
+    <string name="fit_not_measured">not measured</string>
+
+    <!-- About -->
+    <string name="about_version">Version</string>
+    <string name="about_firmware">Firmware</string>
+    <string name="about_codec">Codec</string>
+    <string name="credits">Credits</string>
+    <string name="credit_openbuds">OpenBuds: protocol reference and design</string>
+    <string name="credit_quickbuds">QuickBuds: protocol captures</string>
+    <string name="credit_cracked">cracked-oneplus-buds: first GATT notes</string>
+    <string name="source_code">Source code</string>
+
+    <!-- Debug -->
+    <string name="debug_tools">Debug tools</string>
+    <string name="debug_command">Command (hex)</string>
+    <string name="debug_payload">Payload (hex)</string>
     <string name="debug_send">Send</string>
+    <string name="debug_raw_frame">Raw frame (hex)</string>
     <string name="debug_send_frame">Send frame</string>
     <string name="debug_log">Log</string>
     <string name="debug_copy">Copy</string>
     <string name="debug_clear">Clear</string>
+
+    <!-- Errors -->
+    <string name="error_no_reply">The earbuds did not answer.</string>
+    <string name="error_not_worn">Put at least one earbud in your ear, then try again.</string>
+    <string name="error_refused">The earbuds refused the change (status %1$d).</string>
+    <string name="error_not_applied">The earbuds accepted the change but still report the old value.</string>
+    <string name="error_not_connected">The earbuds are not connected.</string>
 </resources>

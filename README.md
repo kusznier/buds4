@@ -1,92 +1,96 @@
 # Buds 4
 
-A small Android app that controls **OnePlus Buds 4** noise cancelling and shows battery levels, without HeyMelody and without Google Play Services. Built for and tested on GrapheneOS.
+An Android app for **OnePlus Buds 4**: noise control, sound, gestures, features and tools, without HeyMelody and without Google Play Services. Built for and tested on GrapheneOS.
+
+The protocol knowledge and the panel design come from **[OpenBuds](https://github.com/Yashasewi/openbuds)** (macOS menu bar app and Chrome web app for the same earbuds), which builds on the captures published by **[QuickBuds](https://github.com/spizganed/QuickBuds)**. This app is an independent Kotlin implementation for Android.
 
 ## Features
 
-- **Quick Settings tile**: the title shows the current mode with its icon, the subtitle shows battery (e.g. `100% · case 80%`). Each tap cycles Noise cancelling → Transparency → ANC off. Long-press opens the app.
-- **App screen**: battery rings for the left bud, right bud and case; noise-control picker; a button to add the tile.
-- **Fast connection**: the GATT session opens as soon as the buds connect to the phone, so the first tile tap responds in under 100 ms.
-- **Remembers the mode**: the buds keep their mode through the case and only this app changes it, so the last accepted mode is shown right after connecting.
-- **Debug tools** (off by default, enable from the ⋮ menu): send an ANC SET with any mode byte, send raw hex frames, view and copy the TX/RX log.
+- **Home panel** (modelled on the OpenBuds panel): battery rings for left, right and case with in-ear state and charging; noise control (Noise cancelling, Adaptive, Transparency, Off) with ANC strength (Smart, Deep, Medium, Light); phone media volume; Sound, Controls, Features and Tools pages.
+- **Sound**: equalizer presets (Balanced, Serenade, Bass and any custom presets on the buds), BassWave with bass strength, 3D Audio.
+- **Controls**: tap, double tap, triple tap, touch-and-hold, slide and long-hold functions per earbud; call controls; which modes touch-and-hold cycles through.
+- **Features**: wear detection, smart volume, game mode, prompt volume, dual connection with the list of paired hosts.
+- **Tools**: find earbuds (ring) and fit test.
+- **Quick Settings tile**: title shows the current mode with its icon, subtitle shows battery (e.g. `100% · case 80%`). Each tap moves to the next mode of the buds' touch-and-hold cycle, so the tile and the earbuds cycle the same modes. Long-press opens the app.
+- **Read-back**: every change waits for the buds to accept it, then reads the setting back, so the app shows what the buds actually do.
+- **Debug tools** (About → Debug tools): send any command with any payload, send raw frames, view and copy the TX/RX log.
 - English and Polish UI.
 
 ## Install
 
-Download the `buds4-apk` artifact from the latest successful [Build APK](../../actions/workflows/build.yml) run, install it, pick your paired buds in the app and add the tile. The buds must stay paired with the phone (audio needs it). If Gadgetbridge is also connected to the buds, disconnect it there while debugging.
+Download the `buds4-apk` artifact from the latest successful [Build APK](../../actions/workflows/build.yml) run, install it, pick your paired buds and add the tile. The buds must stay paired with the phone. Only one app can drive the control link comfortably, so close HeyMelody and disconnect Gadgetbridge from the buds.
 
 ## Protocol
 
-Everything below was observed on OnePlus Buds 4 and builds on [cracked-oneplus-buds](https://github.com/AasheeshLikePanner/cracked-oneplus-buds) (Nord Buds 3 Pro).
+Model id `065414`. The authoritative description is OpenBuds' [PROTOCOL.md](https://github.com/Yashasewi/openbuds/blob/main/PROTOCOL.md) and its `protocol.ts`; the notes below cover what this app uses and what was observed on Android.
 
 ### Transport
 
-GATT service `0000079A-D102-11E1-9B23-00025B00A5A5`, write `0100079A-…` (write without response), notify `0200079A-…`.
+GATT service `0000079A-D102-11E1-9B23-00025B00A5A5`, write `0100079A-…` (without response), notify `0200079A-…`. The same frames also run over RFCOMM (used by QuickBuds and the OpenBuds web app).
 
-The buds accept LE connections only for a short time after they connect to the phone. **GATT over BR/EDR** (the classic audio link) works at any time and connects in under a second, so the app tries BR/EDR first and remembers whichever transport worked.
+On Android the buds accept LE connections only shortly after they connect to the phone. **GATT over BR/EDR** (the classic audio link) works at any time and connects in under a second, so the app tries BR/EDR first and remembers the transport that worked.
 
 ### Frames
 
 ```
-AA | len | 00 00 | category | command | seq | payload length (LE16) | payload
+AA | total length (LEB128) | 00 00 | command (LE16) | seq | payload length (LE16) | payload
 ```
 
-`len` counts every byte after itself. A response sets bit `0x80` on the command and echoes `seq`. Unsolicited reports use `seq FF`. Frames can be longer than 20 bytes, so the app reassembles split notifications.
+Total length counts every byte after itself (`7 + payload length`). A reply sets bit 15 of the command and echoes `seq`; write replies start with a status byte (`00` accepted, `0E` put at least one earbud in your ear). An accepted write does not prove the setting changed, so the app reads it back. Frames may span several notifications and are reassembled.
 
-### Session
+### Commands used
 
-| Step | Frame |
-|---|---|
-| HELLO | `AA 07 00 00 00 01 23 00 00 12` → response `00 81 23 …` |
-| REGISTER | `AA 0C 00 00 00 85 41 05 00 00 B5 50 A0 69` (Nord Buds 3 Pro token, accepted by Buds 4) |
-
-### Noise control (category `04`)
-
-SET: `AA 0A 00 00 04 04 42 03 00 01 01 <mode>` → `AA 08 00 00 04 84 42 01 00 <status>`
-
-| Mode byte | Nord Buds 3 Pro (upstream) | Buds 4 (tested) |
+| Command | Payload | Purpose |
 |---|---|---|
-| `01` | ANC | Noise cancelling |
-| `02` | Transparency | **ANC off** |
-| `04` | ANC off | **Transparency** |
-| `08`, `10`, `03` | – | accepted, effect unclear (Adaptive / ANC levels?) |
+| `0100` | – | handshake (reply carries a capability bitmap) |
+| `0103` | – | identity (model `065414`) |
+| `0105` | – | firmware version |
+| `0106` | – | battery: `00 <n> (<id> <level>)*`; id 1 left, 2 right, 3 case; bit 7 charging |
+| `0108` / `0401` | – / whole table | gesture table: `<device> <button> <action> <function>` entries |
+| `0109` | – | wear state per part: bit 0 clear in case, bit 1 in ear, bit 2 lid open |
+| `010C` | `01 01` / `02 01` | read noise mode / touch-and-hold cycle mask |
+| `0404` | `01 01 <LE 1<<bit>` / `02 01 <LE mask>` | set noise mode or ANC strength / set hold cycle |
+| `010D` / `0403` | `<n> <ids…>` / `<id> <0/1>` | read / set feature switches |
+| `010F` / `0406` | – / `<id>` | read / select EQ preset |
+| `0112` | – | paired hosts with names and state |
+| `0114` | – | codec |
+| `0122` | – | custom EQ presets |
+| `0124` / `041B` | – / `FB 05 <level>` | BassWave strength −5…5 |
+| `0130` / `0427` | – / `<1…10>` | prompt volume |
+| `0200` / `0205` | – / `<n> <ids…>` | offered events / subscribe |
+| `0400` | `01` / `00` | ring earbuds / stop |
+| `0405` | `01` / `00` | fit test start / stop |
+| `0413` | `08 00 <0/1>` | follow-up after a dual-connection toggle |
 
-| Status | Meaning |
-|---|---|
-| `00` | accepted (also for values that change nothing, so it does not validate the mode) |
-| `0E` | buds not ready, seen only before the buds were worn |
+### Noise control
 
-There is no known query for the current mode. The mode survives closing the case.
+SET bits (`0404 01 01 <LE 1<<bit>`):
 
-### Battery (category `06`)
+| Mode | Bit | Payload | Reported raw value (`010C 01 01`, event `03`) |
+|---|---|---|---|
+| Off | 0 | `01 01 01` | 8 |
+| Noise cancelling | 1 | `01 01 02` | 2, or the strength below |
+| Transparency | 2 | `01 01 04` | 256 (512 voice transparency) |
+| ANC deep | 4 | `01 01 10` | 16 |
+| ANC medium | 5 | `01 01 20` | 32 |
+| ANC light | 6 | `01 01 40` | 64 |
+| ANC smart | 7 | `01 01 80` | 128 |
+| Adaptive | 11 | `01 01 00 08` | 2048 |
 
-Query: `AA 07 00 00 06 01 25 00 00` → payload `00 <count> (<id> <level>)*`, e.g. `00 02 01 64 02 64`.
+Early ear tests in this project suggested the opposite for `01` and `02`; this table follows OpenBuds, which verifies every write by reading the mode back.
 
-| id | Part |
-|---|---|
-| `01` | left bud |
-| `02` | right bud |
-| `03` | case (only reported while a bud sits in the open case) |
+### Events (command `0204`)
 
-Bit 7 of a level is assumed to be a charging flag and masked off (not yet confirmed).
-
-### Unsolicited reports (category `04`, command `02`, seq `FF`)
-
-The first payload byte is the report type.
-
-| Type | Example payload | Meaning |
+| Type | Body | Meaning |
 |---|---|---|
-| `01` | `01 02 01 64 02 64` | battery, same pairs as the query |
-| `02` | `02 03 01 07 02 07 03 04` | per-part state (L/R/case); `04` in case, `05` out, `07` in ear (likely) |
-| `03` | `03 01 01 10 00` ⇄ `03 01 01 00 01` | wear detection toggling (likely) |
-| `06` | `06 02 <MAC> <3 B> <len> <name> …` | multipoint device list with names (sent with `seq` ≠ `FF`) |
-| `F1` | `F1 01 01 00 00 03` | unknown; does **not** reflect the ANC mode |
+| `01` | `<n> (<id> <level>)*` | battery |
+| `02` | `<n> (<id> <wear>)*` | wear state |
+| `03` | `01 01 <raw LE>` / `02 01 <mask LE>` | noise mode / hold cycle changed (e.g. from a gesture) |
+| `04` | `(<side> <status>)*` | fit test: 1 good, 0 average, 6 poor |
+| `05` | `<0/1>` | game mode |
+| `06` | `<n> <host entries>` | paired hosts |
 
-Category `01`, command `05` (`AA 07 00 00 01 05 <n> 00 00`) is an event with an incrementing counter, seen around wear changes and gestures.
-
-### Not decoded yet
-
-Adaptive mode value, gesture configuration, EQ (category `05`), multipoint switching. These need a capture from HeyMelody (btsnoop) or a decompile.
+Command `0504` with one byte reports a new EQ preset.
 
 ## Building
 
@@ -101,8 +105,6 @@ Release signing uses repository **Actions** secrets (Settings → Secrets and va
 | `BUDS4_KEY_ALIAS` | `buds4` |
 | `BUDS4_KEY_PASSWORD` | same as the keystore password (PKCS12) |
 
-Create the keystore with:
-
 ```sh
 keytool -genkeypair -v -keystore buds4.jks -alias buds4 -keyalg RSA -keysize 4096 -validity 10000
 ```
@@ -111,4 +113,12 @@ Without the secrets the APK is signed with the runner's throwaway debug key, and
 
 Locally: `./gradlew assembleRelease` (requires the Android SDK).
 
-Stack: Kotlin, Jetpack Compose (Material 3, dynamic color), coroutines; minSdk 33.
+Stack: Kotlin, Jetpack Compose (Material 3), coroutines; minSdk 33.
+
+## Credits
+
+- [OpenBuds](https://github.com/Yashasewi/openbuds) by Yashasewi: protocol reference, command set and the panel design this app follows (GPL-3.0-or-later).
+- [QuickBuds](https://github.com/spizganed/QuickBuds): the published protocol captures OpenBuds relies on (GPL-3.0-or-later).
+- [cracked-oneplus-buds](https://github.com/AasheeshLikePanner/cracked-oneplus-buds): the first notes on the 079A GATT service that got this project started.
+
+Not affiliated with OnePlus, OPPO or HeyTap. Firmware updates may break things.

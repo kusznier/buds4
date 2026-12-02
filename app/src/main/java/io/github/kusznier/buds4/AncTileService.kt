@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Quick Settings tile. Title: current noise-control mode with its icon. Subtitle: battery.
- * Each tap moves ANC → Transparency → Off → ANC; a long-press opens the app.
+ * Each tap moves to the next mode of the buds' touch-and-hold cycle; a long-press opens the app.
  */
 class AncTileService : TileService() {
     private var job: Job? = null
@@ -48,8 +48,8 @@ class AncTileService : TileService() {
 
     private fun render(state: BudsState) {
         val tile = qsTile ?: return
-        val pending = state.pendingMode
-        val mode = state.mode
+        val pending = state.pendingNoise
+        val mode = state.noise
 
         when {
             !Buds.isConfigured || !Buds.hasPermission() -> {
@@ -68,7 +68,7 @@ class AncTileService : TileService() {
                 tile.label = mode?.let { getString(it.titleRes) } ?: getString(R.string.tile_label)
                 tile.subtitle = batteryText(this, state.battery) ?: connectionText(state.connection)
                 tile.icon = Icon.createWithResource(this, mode?.iconRes ?: R.drawable.ic_buds)
-                tile.state = if (mode == null || mode == AncMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+                tile.state = if (mode == null || mode == NoiseMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
             }
         }
         tile.updateTile()
@@ -103,8 +103,8 @@ class AncTileService : TileService() {
         /** "100%", "L 90 · R 85%", plus "· case 60%" when the case level is known. */
         fun batteryText(context: Context, battery: Battery?): String? {
             if (battery == null) return null
-            val left = battery.left
-            val right = battery.right
+            val left = battery.left?.percent
+            val right = battery.right?.percent
             val buds = when {
                 left != null && right != null && left == right ->
                     context.getString(R.string.battery_single, left)
@@ -114,7 +114,7 @@ class AncTileService : TileService() {
                 right != null -> context.getString(R.string.battery_single, right)
                 else -> null
             }
-            val case = battery.case
+            val case = battery.case?.percent
             return when {
                 buds != null && case != null -> context.getString(R.string.battery_with_case, buds, case)
                 buds != null -> buds

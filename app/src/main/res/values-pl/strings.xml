@@ -1,52 +1,170 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Noise control -->
+    <string name="noise_control">Kontrola szumów</string>
     <string name="mode_anc">Redukcja szumów</string>
-    <string name="mode_anc_description">Wycisza dźwięki otoczenia</string>
+    <string name="mode_anc_short">Redukcja</string>
+    <string name="mode_adaptive">Adaptacyjny</string>
     <string name="mode_transparency">Transparentny</string>
-    <string name="mode_transparency_description">Przepuszcza dźwięki otoczenia</string>
     <string name="mode_off">ANC wyłączone</string>
-    <string name="mode_off_description">Bez przetwarzania dźwięku</string>
+    <string name="mode_off_short">Wył.</string>
+    <string name="anc_strength">Siła</string>
+    <string name="anc_smart">Auto</string>
+    <string name="anc_deep">Mocna</string>
+    <string name="anc_medium">Średnia</string>
+    <string name="anc_light">Lekka</string>
 
+    <!-- Status -->
     <string name="status_connected">Połączono</string>
+    <string name="status_connected_codec">Połączono przez %1$s</string>
     <string name="status_connecting">Łączenie…</string>
     <string name="status_disconnected">Niepołączone</string>
+    <string name="connect">Połącz</string>
+    <string name="disconnect">Rozłącz</string>
+    <string name="refresh">Odśwież</string>
+    <string name="back">Wstecz</string>
+    <string name="volume">Głośność multimediów</string>
 
+    <!-- Battery -->
     <string name="battery_left">Lewa</string>
     <string name="battery_right">Prawa</string>
     <string name="battery_case">Etui</string>
-    <string name="case_hint">Włóż słuchawkę do otwartego etui, aby odczytać jego baterię</string>
+    <string name="wear_in_ear">w uchu</string>
+    <string name="wear_in_case">w etui</string>
+    <string name="side_with_state">%1$s, %2$s</string>
+    <string name="case_put_bud">Włóż słuchawkę</string>
+    <string name="charging">Ładowanie</string>
 
-    <string name="noise_control">Kontrola szumów</string>
+    <!-- Home categories -->
+    <string name="cat_sound">Dźwięk</string>
+    <string name="cat_controls">Sterowanie</string>
+    <string name="cat_controls_sub">Dotknięcia i przytrzymania</string>
+    <string name="cat_features">Funkcje</string>
+    <string name="cat_features_sub">Włączone: %1$d</string>
+    <string name="cat_tools">Narzędzia</string>
+    <string name="cat_tools_sub">Szukanie i dopasowanie</string>
+    <string name="about">Informacje</string>
+    <string name="about_sub">Wersja %1$s · na bazie OpenBuds</string>
+
+    <!-- Onboarding and device choice -->
+    <string name="onboarding_title">Steruj OnePlus Buds 4</string>
+    <string name="onboarding_body">Wybierz sparowane słuchawki, aby zmieniać kontrolę szumów, dźwięk i gesty, bez aplikacji producenta.</string>
     <string name="choose_buds">Wybierz słuchawki</string>
     <string name="change_buds">Zmień słuchawki</string>
-    <string name="connect">Połącz</string>
-    <string name="refresh">Odśwież</string>
-    <string name="more_options">Więcej opcji</string>
-    <string name="debug_tools">Narzędzia debugowania</string>
-
-    <string name="onboarding_title">Steruj OnePlus Buds 4</string>
-    <string name="onboarding_body">Wybierz sparowane słuchawki, aby przełączać tryby i widzieć baterię, bez aplikacji producenta.</string>
     <string name="paired_devices">Sparowane urządzenia</string>
     <string name="no_paired_devices">Brak sparowanych urządzeń. Najpierw sparuj słuchawki w ustawieniach Bluetooth.</string>
     <string name="unnamed_device">Bez nazwy</string>
     <string name="cancel">Anuluj</string>
 
+    <!-- Tile -->
     <string name="add_tile_title">Kafelek w szybkich ustawieniach</string>
     <string name="add_tile_body">Przełączaj tryby i sprawdzaj baterię bez otwierania aplikacji.</string>
     <string name="add_tile">Dodaj kafelek</string>
-
     <string name="tile_setup">Stuknij, aby skonfigurować</string>
     <string name="tile_switching">Przełączanie…</string>
     <string name="battery_single">%1$d%%</string>
     <string name="battery_left_right">L %1$d · P %2$d%%</string>
     <string name="battery_with_case">%1$s · etui %2$d%%</string>
 
-    <string name="debug_mode_byte">Bajt trybu (hex)</string>
-    <string name="debug_mode_byte_hint">Wysyła ANC SET z dowolną wartością, np. 08 do testu Adaptive.</string>
-    <string name="debug_raw_frame">Surowa ramka (hex)</string>
+    <!-- Sound -->
+    <string name="eq_title">Korektor</string>
+    <string name="eq_balanced">Zrównoważony</string>
+    <string name="eq_serenade">Serenada</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Własny %1$d</string>
+    <string name="enhancements">Ulepszenia</string>
+    <string name="bass_strength">Siła basu</string>
+
+    <!-- Features -->
+    <string name="listening">Słuchanie</string>
+    <string name="connections">Połączenia</string>
+    <string name="prompt_volume">Głośność komunikatów</string>
+    <string name="feature_wear_detection">Wykrywanie noszenia</string>
+    <string name="feature_wear_detection_desc">Pauza po wyjęciu słuchawki z ucha.</string>
+    <string name="feature_smart_volume">Inteligentna głośność</string>
+    <string name="feature_smart_volume_desc">Dopasowuje głośność do hałasu otoczenia.</string>
+    <string name="feature_game_mode">Tryb gry</string>
+    <string name="feature_game_mode_desc">Mniejsze opóźnienie w grach i wideo.</string>
+    <string name="feature_dual_connection">Podwójne połączenie</string>
+    <string name="feature_dual_connection_desc">Połączenie z dwoma urządzeniami naraz.</string>
+    <string name="feature_bass_wave">BassWave</string>
+    <string name="feature_bass_wave_desc">Mocniejszy bas z przetwornika dynamicznego.</string>
+    <string name="feature_spatial">Dźwięk 3D</string>
+    <string name="feature_spatial_desc">Szersza, przestrzenna scena.</string>
+    <string name="device_connected">Połączone</string>
+    <string name="device_not_connected">Niepołączone</string>
+    <string name="device_this">ten telefon</string>
+    <string name="device_playing">odtwarza</string>
+
+    <!-- Controls -->
+    <string name="during_calls">Podczas rozmów</string>
+    <string name="no_controls">Słuchawki nie zgłosiły żadnych gestów.</string>
+    <string name="hold_cycle_title">Tryby przełączane przytrzymaniem i kafelkiem</string>
+    <string name="action_single_tap">Jedno dotknięcie</string>
+    <string name="action_double_tap">Dwukrotne dotknięcie</string>
+    <string name="action_triple_tap">Trzykrotne dotknięcie</string>
+    <string name="action_touch_and_hold">Dotknij i przytrzymaj</string>
+    <string name="action_slide">Przesunięcie</string>
+    <string name="action_long_hold">Długie przytrzymanie</string>
+    <string name="fn_nothing">Brak</string>
+    <string name="fn_play_pause">Odtwórz lub wstrzymaj</string>
+    <string name="fn_voice_assistant">Asystent głosowy</string>
+    <string name="fn_previous">Poprzedni utwór</string>
+    <string name="fn_next">Następny utwór</string>
+    <string name="fn_volume">Głośność</string>
+    <string name="fn_cycle_noise">Przełączanie trybów szumów</string>
+    <string name="fn_change_track">Zmiana utworu</string>
+    <string name="fn_volume_up">Głośniej</string>
+    <string name="fn_volume_down">Ciszej</string>
+    <string name="fn_switch_devices">Przełącz urządzenie</string>
+    <string name="fn_game_mode">Tryb gry</string>
+    <string name="fn_decline_call">Odrzuć połączenie</string>
+    <string name="fn_answer_end_call">Odbierz lub zakończ</string>
+    <string name="fn_unknown">Funkcja %1$d</string>
+
+    <!-- Tools -->
+    <string name="find_title">Znajdź słuchawki</string>
+    <string name="find_desc">Obie słuchawki zadzwonią.</string>
+    <string name="find_confirm">Słuchawki zagrają głośny dźwięk. Najpierw wyjmij je z uszu.</string>
+    <string name="ring">Zadzwoń</string>
+    <string name="stop">Zatrzymaj</string>
+    <string name="fit_title">Test dopasowania</string>
+    <string name="fit_desc">Sprawdza szczelność każdej słuchawki.</string>
+    <string name="fit_confirm">Załóż obie słuchawki. Przez około 10 sekund będzie grał krótki dźwięk.</string>
+    <string name="fit_check">Sprawdź</string>
+    <string name="fit_running">Test trwa…</string>
+    <string name="start">Start</string>
+    <string name="fit_result">Lewa: %1$s · Prawa: %2$s</string>
+    <string name="fit_good">dobre dopasowanie</string>
+    <string name="fit_average">średnie dopasowanie</string>
+    <string name="fit_poor">słabe dopasowanie</string>
+    <string name="fit_not_measured">brak pomiaru</string>
+
+    <!-- About -->
+    <string name="about_version">Wersja</string>
+    <string name="about_firmware">Oprogramowanie słuchawek</string>
+    <string name="about_codec">Kodek</string>
+    <string name="credits">Podziękowania</string>
+    <string name="credit_openbuds">OpenBuds: opis protokołu i projekt interfejsu</string>
+    <string name="credit_quickbuds">QuickBuds: nagrania protokołu</string>
+    <string name="credit_cracked">cracked-oneplus-buds: pierwsze notatki o GATT</string>
+    <string name="source_code">Kod źródłowy</string>
+
+    <!-- Debug -->
+    <string name="debug_tools">Narzędzia debugowania</string>
+    <string name="debug_command">Komenda (hex)</string>
+    <string name="debug_payload">Dane (hex)</string>
     <string name="debug_send">Wyślij</string>
+    <string name="debug_raw_frame">Surowa ramka (hex)</string>
     <string name="debug_send_frame">Wyślij ramkę</string>
     <string name="debug_log">Log</string>
     <string name="debug_copy">Kopiuj</string>
     <string name="debug_clear">Wyczyść</string>
+
+    <!-- Errors -->
+    <string name="error_no_reply">Słuchawki nie odpowiedziały.</string>
+    <string name="error_not_worn">Włóż co najmniej jedną słuchawkę do ucha i spróbuj ponownie.</string>
+    <string name="error_refused">Słuchawki odrzuciły zmianę (status %1$d).</string>
+    <string name="error_not_applied">Słuchawki przyjęły zmianę, ale nadal zgłaszają poprzednie ustawienie.</string>
+    <string name="error_not_connected">Słuchawki nie są połączone.</string>
 </resources>

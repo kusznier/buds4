@@ -5,7 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,36 +21,43 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 enum class BudPart { LEFT, RIGHT, CASE }
 
-private const val ARC_START = 135f
-private const val ARC_SWEEP = 270f
 private const val LOW_BATTERY = 20
 
 /**
- * A drawn earbud or case inside a 270° battery ring, with the level and a label below.
- * [level] null means not reported yet: the ring stays empty and the value shows a dash.
+ * A full battery ring with a drawn earbud or case inside, the level below and a caption
+ * (e.g. "Left, in ear"). A null [level] leaves the ring empty and shows a dash.
  */
 @Composable
-fun BatteryGauge(
+fun BudRing(
     part: BudPart,
-    level: Int?,
-    label: String,
+    level: Level?,
+    caption: String,
     modifier: Modifier = Modifier,
-    gaugeSize: Dp = 96.dp,
+    ringSize: Dp = 76.dp,
     showText: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val track = colors.surfaceVariant
-    val fill = if (level != null && level <= LOW_BATTERY) colors.error else colors.primary
-    val body = colors.onSurface.copy(alpha = if (level == null) 0.35f else 0.85f)
-    val seam = colors.surfaceContainerLow
-    val led = if (level == null) body else fill
+    val track = colors.surfaceContainerHigh
+    val percent = level?.percent
+    val fill = when {
+        percent == null -> track
+        percent <= LOW_BATTERY -> colors.error
+        else -> colors.onSurface
+    }
+    val glyph = colors.onSurface.copy(alpha = if (level == null) 0.35f else 0.9f)
+    val cutout = colors.surfaceContainer
     val progress by animateFloatAsState(
-        targetValue = (level ?: 0) / 100f,
+        targetValue = (percent ?: 0) / 100f,
         animationSpec = tween(durationMillis = 700),
         label = "battery",
     )
@@ -58,24 +67,24 @@ fun BatteryGauge(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Canvas(Modifier.size(gaugeSize)) {
-            val stroke = gaugeSize.toPx() * 0.07f
+        Canvas(Modifier.size(ringSize)) {
+            val stroke = size.minDimension * 0.075f
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(
                 color = track,
-                startAngle = ARC_START,
-                sweepAngle = ARC_SWEEP,
+                startAngle = 0f,
+                sweepAngle = 360f,
                 useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                style = Stroke(width = stroke),
             )
-            if (level != null && progress > 0f) {
+            if (percent != null && progress > 0f) {
                 drawArc(
                     color = fill,
-                    startAngle = ARC_START,
-                    sweepAngle = ARC_SWEEP * progress,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress,
                     useCenter = false,
                     topLeft = Offset(inset, inset),
                     size = arcSize,
@@ -83,43 +92,54 @@ fun BatteryGauge(
                 )
             }
             when (part) {
-                BudPart.LEFT -> drawBud(body, mirrored = false)
-                BudPart.RIGHT -> drawBud(body, mirrored = true)
-                BudPart.CASE -> drawCase(body, seam, led)
+                BudPart.LEFT -> drawBud(glyph, mirrored = false)
+                BudPart.RIGHT -> drawBud(glyph, mirrored = true)
+                BudPart.CASE -> drawCase(glyph, cutout)
             }
         }
         if (showText) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (level?.charging == true) {
+                    Icon(
+                        painterResource(R.drawable.ic_bolt),
+                        contentDescription = stringResource(R.string.charging),
+                        tint = colors.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = percent?.let { "$it%" } ?: "–",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             Text(
-                text = level?.let { "$it%" } ?: "–",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** Stem-style earbud: round head with an ear tip, stem pointing down. Units are 1/96 of the canvas. */
+/** Stem-style earbud: round head with an ear tip, stem pointing down. Sized to sit inside the ring. */
 private fun DrawScope.drawBud(color: Color, mirrored: Boolean) {
-    val u = size.minDimension / 96f
+    val u = size.minDimension / 96f * 0.8f
     val dir = if (mirrored) -1f else 1f
     val c = center
-    // Ear tip, towards the outside.
     drawCircle(
         color = color.copy(alpha = color.alpha * 0.6f),
         radius = 8f * u,
         center = Offset(c.x - 14f * u * dir, c.y - 12f * u),
     )
-    // Head.
     drawCircle(
         color = color,
         radius = 14f * u,
         center = Offset(c.x - 3f * u * dir, c.y - 9f * u),
     )
-    // Stem.
     val stemWidth = 9f * u
     val stemHeight = 30f * u
     drawRoundRect(
@@ -130,9 +150,9 @@ private fun DrawScope.drawBud(color: Color, mirrored: Boolean) {
     )
 }
 
-/** Pebble-shaped case with a lid seam and a status LED. */
-private fun DrawScope.drawCase(color: Color, seam: Color, led: Color) {
-    val u = size.minDimension / 96f
+/** Pebble-shaped case with a lid seam. */
+private fun DrawScope.drawCase(color: Color, seam: Color) {
+    val u = size.minDimension / 96f * 0.8f
     val width = 48f * u
     val height = 36f * u
     val topLeft = Offset(center.x - width / 2, center.y - height / 2)
@@ -147,16 +167,6 @@ private fun DrawScope.drawCase(color: Color, seam: Color, led: Color) {
         color = seam,
         start = Offset(topLeft.x + 2f * u, seamY),
         end = Offset(topLeft.x + width - 2f * u, seamY),
-        strokeWidth = 2f * u,
-    )
-    drawCircle(
-        color = seam,
-        radius = 3.5f * u,
-        center = Offset(center.x, topLeft.y + height * 0.68f),
-    )
-    drawCircle(
-        color = led,
-        radius = 2.2f * u,
-        center = Offset(center.x, topLeft.y + height * 0.68f),
+        strokeWidth = 2.5f * u,
     )
 }
