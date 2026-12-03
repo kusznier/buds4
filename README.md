@@ -19,7 +19,7 @@ The protocol knowledge and the panel design come from **[OpenBuds](https://githu
 
 ## Install
 
-Download the `buds4-apk` artifact from the latest successful [Build APK](../../actions/workflows/build.yml) run, install it, pick your paired buds and add the tile. The buds must stay paired with the phone. Only one app can drive the control link comfortably, so close HeyMelody and disconnect Gadgetbridge from the buds.
+Download `buds4-<version>.apk` from the [latest release](../../releases/latest) (every signed build of `main` is published there), install it, pick your paired buds and add the tile. The buds must stay paired with the phone. Only one app can drive the control link comfortably, so close HeyMelody and disconnect Gadgetbridge from the buds.
 
 ## Protocol
 
@@ -95,7 +95,7 @@ Command `0504` with one byte reports a new EQ preset.
 
 ## Building
 
-GitHub Actions builds a release APK on every push to `main` (artifact `buds4-apk`).
+GitHub Actions builds a release APK on every push (artifact `buds4-apk`). Signed builds of `main` are also published as GitHub Releases tagged `v0.1.<run number>`, matching the app's `versionName`.
 
 Release signing uses repository **Actions** secrets (Settings → Secrets and variables → **Actions**, not Codespaces):
 

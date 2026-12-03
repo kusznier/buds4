@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       KEYSTORE_B64: ${{ secrets.BUDS4_KEYSTORE_B64 }}
     steps:
@@ -39,3 +41,20 @@ jobs:
         with:
           name: buds4-apk
           path: app/build/outputs/apk/release/*.apk
+
+      # Every signed build of main becomes a GitHub Release with the APK attached.
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KEYSTORE_B64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="0.1.${GITHUB_RUN_NUMBER}"
+          TAG="v${VERSION}"
+          APK="$RUNNER_TEMP/buds4-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          git log -1 --pretty=%B | sed '/^Co-Authored-By:/d;/^Claude-Session:/d' > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$APK" \
+            --title "Buds 4 ${VERSION}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --target "$GITHUB_SHA" \
+            --latest
