@@ -11,6 +11,7 @@ The protocol knowledge and the panel design come from **[OpenBuds](https://githu
 - **Controls**: tap, double tap, triple tap, touch-and-hold, slide and long-hold functions per earbud; call controls; which modes touch-and-hold cycles through.
 - **Features**: wear detection, smart volume, game mode, prompt volume, dual connection with the list of paired hosts.
 - **Tools**: find earbuds (ring) and fit test.
+- **Controls notification**: while the buds are connected, an ongoing notification shows Noise cancelling, Transparency and Off buttons with the current mode highlighted, and the battery in its header. It works from the lock screen, appears when the buds connect and goes away when they disconnect. Can be turned off in About.
 - **Quick Settings tile**: title shows the current mode with its icon, subtitle shows battery (e.g. `100% · case 80%`). Each tap moves to the next mode of the buds' touch-and-hold cycle, so the tile and the earbuds cycle the same modes. Long-press opens the app.
 - **Read-back**: every change waits for the buds to accept it, then reads the setting back, so the app shows what the buds actually do.
 - **Debug tools** (About → Debug tools): send any command with any payload, send raw frames, view and copy the TX/RX log.

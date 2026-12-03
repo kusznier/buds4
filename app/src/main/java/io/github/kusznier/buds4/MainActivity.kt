@@ -6,6 +6,7 @@ import android.app.StatusBarManager
 import android.bluetooth.BluetoothDevice
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -63,6 +64,10 @@ private fun AppRoot() {
     var hasPermission by remember { mutableStateOf(Buds.hasPermission()) }
     var showPicker by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val notificationsEnabled by Buds.notificationEnabled.collectAsStateWithLifecycle()
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -83,6 +88,18 @@ private fun AppRoot() {
     }
     LaunchedEffect(Unit) {
         Buds.messages.collect { snackbar.showSnackbar(it) }
+    }
+    // Without this permission the controls notification stays hidden; ask once the buds are set up.
+    LaunchedEffect(state.address, notificationsEnabled) {
+        if (state.address != null && notificationsEnabled &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    // Starting from the visible app is always allowed, which covers buds connected before install.
+    LaunchedEffect(state.connection) {
+        if (state.connection == Connection.READY) BudsService.start(context)
     }
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
 

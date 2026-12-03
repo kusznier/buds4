@@ -170,4 +170,10 @@
     <string name="error_refused">The earbuds refused the change (status %1$d).</string>
     <string name="error_not_applied">The earbuds accepted the change but still report the old value.</string>
     <string name="error_not_connected">The earbuds are not connected.</string>
+
+    <!-- Controls notification -->
+    <string name="notif_channel_name">Earbud controls</string>
+    <string name="notif_channel_desc">Noise-control buttons and battery while the earbuds are connected.</string>
+    <string name="notif_toggle">Controls notification</string>
+    <string name="notif_toggle_desc">Mode buttons and battery while the earbuds are connected.</string>
 </resources>

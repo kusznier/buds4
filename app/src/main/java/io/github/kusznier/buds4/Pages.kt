@@ -353,6 +353,7 @@ private fun ToolRow(
 @Composable
 fun AboutPage(state: BudsState, versionName: String, onChooseBuds: () -> Unit, onBack: () -> Unit) {
     val debug by Buds.debugEnabled.collectAsStateWithLifecycle()
+    val notification by Buds.notificationEnabled.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
 
     SubPage(stringResource(R.string.about), onBack) {
@@ -375,6 +376,13 @@ fun AboutPage(state: BudsState, versionName: String, onChooseBuds: () -> Unit, o
             Panel(contentPadding = 12.dp) {
                 LinkRow(stringResource(R.string.change_buds), onChooseBuds)
                 Column(Modifier.padding(horizontal = 4.dp)) {
+                    ToggleRow(
+                        title = stringResource(R.string.notif_toggle),
+                        description = stringResource(R.string.notif_toggle_desc),
+                        checked = notification,
+                        enabled = true,
+                        onChange = { Buds.setNotificationEnabled(it) },
+                    )
                     ToggleRow(
                         title = stringResource(R.string.debug_tools),
                         description = null,

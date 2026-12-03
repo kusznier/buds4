@@ -77,6 +77,7 @@ object Buds {
     private const val KEY_NOISE = "noise"
     private const val KEY_DEBUG = "debug"
     private const val KEY_TILE_ADDED = "tile_added"
+    private const val KEY_NOTIFICATION = "notification"
     private const val LE_CONNECT_TIMEOUT_MS = 5_000L
     private const val BREDR_CONNECT_TIMEOUT_MS = 8_000L
     private const val REPLY_TIMEOUT_MS = 2_000L
@@ -108,6 +109,10 @@ object Buds {
     private val _tileAdded = MutableStateFlow(false)
     val tileAdded: StateFlow<Boolean> = _tileAdded.asStateFlow()
 
+    /** Ongoing notification with the mode buttons while the buds are connected. */
+    private val _notificationEnabled = MutableStateFlow(true)
+    val notificationEnabled: StateFlow<Boolean> = _notificationEnabled.asStateFlow()
+
     private val sessionMutex = Mutex()
     private val requestMutex = Mutex()
     private var gatt: BudsGatt? = null
@@ -126,6 +131,7 @@ object Buds {
         lastTransport = prefs.getInt(KEY_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR)
         _debugEnabled.value = prefs.getBoolean(KEY_DEBUG, false)
         _tileAdded.value = prefs.getBoolean(KEY_TILE_ADDED, false)
+        _notificationEnabled.value = prefs.getBoolean(KEY_NOTIFICATION, true)
         _state.value = BudsState(
             address = prefs.getString(KEY_ADDRESS, null),
             name = prefs.getString(KEY_NAME, null),
@@ -147,6 +153,16 @@ object Buds {
     fun setTileAdded(added: Boolean) {
         _tileAdded.value = added
         prefs().edit().putBoolean(KEY_TILE_ADDED, added).apply()
+    }
+
+    fun setNotificationEnabled(enabled: Boolean) {
+        _notificationEnabled.value = enabled
+        prefs().edit().putBoolean(KEY_NOTIFICATION, enabled).apply()
+        if (enabled) {
+            if (_state.value.connection == Connection.READY) BudsService.start(app)
+        } else {
+            BudsService.stop(app)
+        }
     }
 
     val isConfigured: Boolean get() = _state.value.address != null

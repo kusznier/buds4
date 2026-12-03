@@ -167,4 +167,10 @@
     <string name="error_refused">Słuchawki odrzuciły zmianę (status %1$d).</string>
     <string name="error_not_applied">Słuchawki przyjęły zmianę, ale nadal zgłaszają poprzednie ustawienie.</string>
     <string name="error_not_connected">Słuchawki nie są połączone.</string>
+
+    <!-- Controls notification -->
+    <string name="notif_channel_name">Sterowanie słuchawkami</string>
+    <string name="notif_channel_desc">Przyciski trybów i bateria, gdy słuchawki są połączone.</string>
+    <string name="notif_toggle">Powiadomienie z trybami</string>
+    <string name="notif_toggle_desc">Przyciski trybów i bateria, gdy słuchawki są połączone.</string>
 </resources>
